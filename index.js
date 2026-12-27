@@ -1,5 +1,13 @@
 import OpenAI from "openai";
-import { autoResizeTextarea, checkEnvironment, setLoading } from "./utils.js";
+import {
+  autoResizeTextarea,
+  checkEnvironment,
+  setLoading,
+  showStream,
+} from "./utils.js";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
+
 checkEnvironment();
 
 // Initialize an OpenAI client for your provider using env vars
@@ -48,18 +56,30 @@ async function handleGiftRequest(e) {
     content: userPrompt,
   });
 
-  const response = await openai.chat.completions.create({
-    model: process.env.AI_MODEL,
-    messages,
-  });
+  try {
+    const response = await openai.chat.completions.create({
+      model: process.env.AI_MODEL,
+      messages,
+      stream: true, // Set to true if you want streaming responses
+    });
 
-  console.log(response);
-  const giftSuggestions = response.choices[0].message.content;
+    // Show output container immediately for streaming feedback
+    showStream();
 
-  outputContent.textContent = giftSuggestions;
+    let outputText = "";
 
-  // Clear loading state
-  setLoading(false);
+    for await (const chunk of response) {
+      outputText += chunk?.choices[0]?.delta?.content || "";
+      outputContent.innerHTML = DOMPurify.sanitize(marked.parse(outputText));
+    }
+  } catch (error) {
+    console.error("Error fetching gift suggestions:", error);
+    outputContent.textContent =
+      "Sorry, there was an error generating gift suggestions. Please try again.";
+  } finally {
+    // Clear loading state
+    setLoading(false);
+  }
 }
 
 start();

@@ -8,6 +8,8 @@
     "start": "vite"
   },
   "dependencies": {
+    "dompurify": "^3.5.2",
+    "marked": "^18.4.4",
     "openai": "^6.15.0"
   },
   "devDependencies": {
